@@ -25,6 +25,7 @@ import android.location.LocationManager;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
+import android.net.NetworkInfo;
 import android.net.wifi.WifiInfo;
 import android.net.wifi.WifiManager;
 import android.os.Bundle;
@@ -768,6 +769,20 @@ public class MainActivity extends Activity implements LocationListener {
         try {
             enabled = getPackageManager().getApplicationInfo(pkg, 0).enabled;
         } catch (PackageManager.NameNotFoundException e) {
+            Intent home = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME);
+            List<ResolveInfo> launchers = getPackageManager().queryIntentActivities(home, 0);
+            for (ResolveInfo launcher : launchers) {
+                if (launcher.activityInfo == null
+                        || "my.carglass".equals(launcher.activityInfo.packageName)
+                        || launcher.activityInfo.name.contains("FallbackHome")) continue;
+                home.setClassName(launcher.activityInfo.packageName, launcher.activityInfo.name)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                try {
+                    startActivity(home);
+                    return;
+                } catch (Exception ignored) {
+                }
+            }
             Toast.makeText(this, "Launcher stok tiada pada unit ini", Toast.LENGTH_LONG).show();
             return;
         }
@@ -970,6 +985,10 @@ public class MainActivity extends Activity implements LocationListener {
             Network n = cm.getActiveNetwork();
             NetworkCapabilities nc = n == null ? null : cm.getNetworkCapabilities(n);
             internet = nc != null && nc.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+            if (!internet) {
+                NetworkInfo ni = cm.getActiveNetworkInfo();
+                internet = ni != null && ni.isConnected();
+            }
             WifiManager wm = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
             WifiInfo wi = wm.isWifiEnabled() ? wm.getConnectionInfo() : null;
             wifiOn = wi != null && wi.getNetworkId() != -1;
@@ -1021,8 +1040,7 @@ public class MainActivity extends Activity implements LocationListener {
      * so ask for a fresh one now and then (at most every 5 minutes, or at once when forced).
      */
     private void askNetworkFix(boolean force) {
-        if (manualLoc) return;
-        if (android.os.Build.VERSION.SDK_INT < 30
+        if (manualLoc
                 || checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) return;
         long now = android.os.SystemClock.elapsedRealtime();
         if (!force && now - lastNetAskAt < 2 * 60_000L) return;
@@ -1037,12 +1055,21 @@ public class MainActivity extends Activity implements LocationListener {
             LocationManager lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
             try {
                 if (!lm.getAllProviders().contains(LocationManager.NETWORK_PROVIDER)) return;
-                lm.getCurrentLocation(LocationManager.NETWORK_PROVIDER, null, getMainExecutor(), l -> {
-                    if (l != null) onLocationChanged(l);
-                });
+                if (android.os.Build.VERSION.SDK_INT >= 30) {
+                    requestCurrentNetworkLocation(lm);
+                } else {
+                    lm.requestSingleUpdate(LocationManager.NETWORK_PROVIDER, MainActivity.this, Looper.getMainLooper());
+                }
             } catch (SecurityException | IllegalArgumentException ignored) {
             }
         }, 4000);
+    }
+
+    private void requestCurrentNetworkLocation(LocationManager lm) {
+        if (android.os.Build.VERSION.SDK_INT < 30) return;
+        lm.getCurrentLocation(LocationManager.NETWORK_PROVIDER, null, getMainExecutor(), l -> {
+            if (l != null) onLocationChanged(l);
+        });
     }
 
     private void askPlace() {

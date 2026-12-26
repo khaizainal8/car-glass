@@ -93,7 +93,7 @@ audit RAM, Pakej Ringan), `docs/` (unit diuji, pembangunan, penyelesaian masalah
 
 | Perkara | Keperluan |
 |---|---|
-| Unit | Android 9+ (minSdk 28), skrin landskap, GPS, kebenaran memasang APK |
+| Unit | Android 8.0+ (minSdk 26, termasuk Android 8.1), skrin landskap, GPS, kebenaran memasang APK |
 | Komputer | Windows 10/11 dengan PowerShell, `adb` (Android platform-tools) |
 | Rangkaian | Komputer dan unit di Wi-Fi yang sama (untuk ADB wayarles) |
 | Kata laluan | Banyak unit mengunci *Developer options*. Anda perlu kod daripada pembekal. **Jangan cuba memintasnya.** |

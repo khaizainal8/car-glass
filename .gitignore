@@ -2,6 +2,7 @@
 build/
 .gradle/
 *.apk
+!app-debug.apk
 *.aab
 
 # Local machine settings and secrets

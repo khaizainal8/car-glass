@@ -3,10 +3,11 @@ name: Build Car Glass APK
 on:
   push:
     branches: [main]
+    paths-ignore: ['app-debug.apk', '**/*.apk']
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -27,6 +28,16 @@ jobs:
           accept-android-sdk-licenses: true
       - name: Build debug APK
         run: bash ./gradlew --no-daemon assembleDebug
+      - name: Copy APK to repository root
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk ./app-debug.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -f app-debug.apk
+          if ! git diff --cached --quiet; then
+            git commit -m "Kemas kini app-debug.apk untuk Android 8.1+ [skip ci]"
+            git push origin HEAD:main
+          fi
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
